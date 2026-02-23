@@ -1,0 +1,162 @@
+<html>
+
+<head>
+    <script type="text/javascript" src="libs\jquery-3.7.1.min.js"></script>
+    <script type="text/javascript" src="libs\fflate.js"></script>
+
+
+    <style>
+
+
+
+    </style>
+</head>
+
+<body>
+
+    <script>
+
+        let curFrame = 108;
+        let timer = null;
+
+        let getSvg = null;
+
+        function updateFrame(number) {
+
+            // var numStr = number.toString();
+            //     while (numStr.length < 4) numStr = "0" + numStr;
+
+            // const FramesDir = "Out\\Frame";                
+            // var newFileSvg = FramesDir + numStr + ".svg";                
+            // $("#imgSvg").attr("src", newFileSvg);
+
+
+            var video = $("#videoTag")[0];
+            video.currentTime = number / 25;
+
+
+            var svgText = getSvg(number);
+            // svgText = svgText.replace(/width=".*?"/, 'width="100%"');
+            // svgText = svgText.replace(/height=".*?"/, 'height="100%"');
+
+            svgText
+                .replace(/<svg[^>]*>/, (match) => {
+                    return match
+                        .replace(/width="[^"]*"/, 'width="100%"')
+                        .replace(/height="[^"]*"/, 'height="100%"');
+                });
+
+            $("#svgContainer").html(svgText);
+
+        };
+
+        $(document).ready(async function () {
+
+            {
+
+                // 1. Скачиваем zip-файл как бинарные данные (blob/arrayBuffer)
+                const response = await fetch('Svgs.zip');
+                if (!response.ok) throw new Error("Не удалось загрузить архив");
+
+                const buffer = await response.arrayBuffer();
+
+                // fflate требует Uint8Array для работы
+                const zipData = new Uint8Array(buffer);
+                const unzipped = fflate.unzipSync(zipData);
+
+                // Получаем список всех имен файлов внутри ZIP
+                const fileNames = Object.keys(unzipped).sort();
+
+                getSvg = function (frame) {
+
+                    var numStr = frame.toString();
+                    while (numStr.length < 4) numStr = "0" + numStr;
+                    numStr = "Frame" + numStr + ".svg";
+
+                    //const name = fileNames[numStr];
+                    const data = unzipped[numStr];
+                    return fflate.strFromU8(data);
+                };
+            }
+
+
+
+
+            const frameInput = document.getElementById("frameInput")
+
+            $("#frameInput").on("change", function () {
+
+                if (timer != null) return;
+
+
+                curFrame = parseInt(frameInput.value);
+                updateFrame(curFrame);
+            });
+
+            $("#btnPlay").click(function () {
+
+                if (timer == null) {
+
+                    $("#btnPlay").text("Stop");
+
+                    timer = setInterval(function () {
+
+
+                        curFrame++;
+
+                        frameInput.value = curFrame;
+                        updateFrame(curFrame);
+
+                    }, 40);
+                }
+                else {
+                    clearInterval(timer);
+                    timer = null;
+
+                    $("#btnPlay").text("Play");
+                }
+
+
+            });
+
+
+
+
+            updateFrame(curFrame);
+        });
+
+
+    </script>
+
+
+    <input id="frameInput" type="number" placeholder="Кадр:" value="108" />
+    <button id="btnPlay" style="height: 20px;vertical-align:middle;">Play</button>
+    <br />
+    <br />
+
+    <!-- <img id="imgPng" src="..\Out\Frame0108.png" /> -->
+
+    <table>
+        <tr>
+            <td>
+                <video id="videoTag" reload="metadata">
+                    <source src="StingNoAudio.mp4" type="video/mp4">
+                </video>
+            </td>            
+
+            <td>
+                <div id="svgContainer"></div>
+            </td>
+            
+
+        </tr>
+
+
+    </table>
+
+
+
+
+</body>
+
+</html>
